@@ -1,7 +1,7 @@
-# KhoaFy Watch v1.0.3 (Live Audio Quality Badge on Now Playing)
+# KhoaFy Watch v1.0.4 (Huawei AppGallery Release Edition)
 
-## Nâng cấp trong v1.0.3
-- **Hiển thị nhãn chất lượng âm thanh đang phát ngay trên màn hình Đang phát (Now Playing):**
-  - Nhạc **Lossless / Gốc** hiện nhãn màu vàng gold nổi bật (`FLAC • 950 kbps` hoặc `FLAC • Lossless`).
-  - Nhạc nén hoặc đang giới hạn bitrate hiện rõ định dạng & tốc độ phát thực tế (`FLAC → 256 kbps`, `M4A • 256 kbps`, `MP3 • 320 kbps`...).
-- Giữ nguyên toàn bộ tính năng của v1.0.2: thanh Tìm kiếm trên cùng, nút Micro 1 chạm, icon bo tròn và kiểm tra/tải cập nhật trực tiếp từ GitHub Releases.
+Bản phát hành sạch dành riêng để nộp lên **Huawei AppGallery** (giữ nguyên toàn bộ tính năng của v1.0.3):
+- **Đã gỡ bỏ hoàn toàn trình tự cập nhật GitHub (`WatchUpdater`, quyền `REQUEST_INSTALL_PACKAGES` và `FileProvider`)** để tuân thủ chính sách duyệt ứng dụng của Huawei AppGallery.
+- **Build chuẩn Signed Release APK (`isDebuggable = false`, chữ ký V1 + V2)** tự động qua GitHub Actions (`KhoaFy-Watch-v1.0.4-AppGallery.apk`).
+- Giữ nguyên đầy đủ tính năng: thanh Tìm kiếm trên cùng + nút Micro 1 chạm, nhãn chất lượng âm thanh đang phát, biểu tượng bo tròn 512×512 (`ic_launcher_watch.png`), đăng nhập nhanh bằng QR qua Wi-Fi nội bộ và hỗ trợ núm xoay Crown.
+- Tích hợp sẵn tệp `PRIVACY_POLICY.md` để điền trực tiếp link Chính sách quyền riêng tư khi nộp lên AppGallery Connect.

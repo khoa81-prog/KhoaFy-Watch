@@ -12,8 +12,8 @@ android {
         applicationId = "com.khoa.khoafywatch"
         minSdk = 26
         targetSdk = 34
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = 5
+        versionName = "1.0.4"
     }
 
     signingConfigs {
@@ -23,6 +23,17 @@ android {
             keyAlias = "khoafy"
             keyPassword = "khoafy123"
             storeType = "PKCS12"
+            enableV1Signing = true
+            enableV2Signing = true
+        }
+        create("release") {
+            storeFile = file("khoafy.p12")
+            storePassword = "khoafy123"
+            keyAlias = "khoafy"
+            keyPassword = "khoafy123"
+            storeType = "PKCS12"
+            enableV1Signing = true
+            enableV2Signing = true
         }
     }
 
@@ -31,8 +42,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
         release {
+            isDebuggable = false
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

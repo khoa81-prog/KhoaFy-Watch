@@ -1,4 +1,4 @@
-name: Build & Release KhoaFy Watch APK
+name: Build & Release KhoaFy Watch APK (AppGallery Release)
 
 on:
   push:
@@ -32,24 +32,24 @@ jobs:
         with:
           gradle-version: '8.7'
 
-      - name: Build Debug APK
-        run: gradle assembleDebug --no-daemon --stacktrace
+      - name: Build Signed Release APK
+        run: gradle assembleRelease --no-daemon --stacktrace
 
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk "KhoaFy-Watch-v${APP_VERSION}.apk"
+      - name: Rename Release APK
+        run: cp app/build/outputs/apk/release/app-release.apk "KhoaFy-Watch-v${APP_VERSION}-AppGallery.apk"
 
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KhoaFy-Watch-v${{ env.APP_VERSION }}-APK
-          path: KhoaFy-Watch-v${{ env.APP_VERSION }}.apk
+          name: KhoaFy-Watch-v${{ env.APP_VERSION }}-AppGallery-APK
+          path: KhoaFy-Watch-v${{ env.APP_VERSION }}-AppGallery.apk
           retention-days: 30
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.APP_VERSION }}
-          name: KhoaFy Watch v${{ env.APP_VERSION }}
-          files: KhoaFy-Watch-v${{ env.APP_VERSION }}.apk
+          name: KhoaFy Watch v${{ env.APP_VERSION }} (AppGallery Release)
+          files: KhoaFy-Watch-v${{ env.APP_VERSION }}-AppGallery.apk
           generate_release_notes: true
           make_latest: true
