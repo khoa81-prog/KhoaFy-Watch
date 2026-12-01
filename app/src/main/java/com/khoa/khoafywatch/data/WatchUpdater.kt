@@ -27,8 +27,8 @@ object WatchUpdater {
     fun getCurrentVersionName(context: Context): String {
         return runCatching {
             val pInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-            pInfo.versionName ?: "1.0.2"
-        }.getOrDefault("1.0.2")
+            pInfo.versionName ?: "1.0.3"
+        }.getOrDefault("1.0.3")
     }
 
     suspend fun checkLatestRelease(context: Context): Result<WatchUpdateInfo> = withContext(Dispatchers.IO) {

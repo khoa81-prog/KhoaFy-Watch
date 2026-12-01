@@ -795,6 +795,13 @@ private fun WatchNowPlayingScreen(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
+                if (song != null) {
+                    Spacer(Modifier.height(3.dp))
+                    WatchAudioQualityBadge(
+                        song = song,
+                        maxBitRateKbps = state.settings.maxBitRateKbps
+                    )
+                }
             }
 
             Row(
@@ -1458,8 +1465,61 @@ private fun WatchSettingsScreen(
         }
 
         item {
-            Text("KhoaFy Watch v1.0.2", color = WatchSubText.copy(alpha = 0.6f), fontSize = 10.sp)
+            Text("KhoaFy Watch v1.0.3", color = WatchSubText.copy(alpha = 0.6f), fontSize = 10.sp)
         }
+    }
+}
+
+
+@Composable
+private fun WatchAudioQualityBadge(
+    song: WatchSong,
+    maxBitRateKbps: Int
+) {
+    val suffixUp = song.suffix.trim().uppercase()
+    val isLosslessSource = suffixUp in setOf("FLAC", "ALAC", "WAV", "AIFF", "APE", "DSF", "DFF") ||
+        song.bitRate >= 700
+
+    val (label, accentColor) = when {
+        maxBitRateKbps == 0 && isLosslessSource -> {
+            val fmt = suffixUp.ifBlank { "FLAC" }
+            val text = if (song.bitRate > 0) "$fmt • ${song.bitRate} kbps" else "$fmt • Lossless"
+            text to Color(0xFFFFD54F) // Gold Hi-Res / Lossless badge
+        }
+        maxBitRateKbps == 0 -> {
+            val fmt = suffixUp.ifBlank { "AUDIO" }
+            val text = if (song.bitRate > 0) "$fmt • ${song.bitRate} kbps" else fmt
+            text to WatchAccent
+        }
+        isLosslessSource -> {
+            val fmt = suffixUp.ifBlank { "FLAC" }
+            "$fmt → $maxBitRateKbps kbps" to WatchAccent
+        }
+        song.bitRate in 1..maxBitRateKbps -> {
+            val fmt = suffixUp.ifBlank { "AUDIO" }
+            "$fmt • ${song.bitRate} kbps" to (if (song.bitRate >= 256) WatchAccent else WatchSubText)
+        }
+        else -> {
+            val fmt = suffixUp.ifBlank { "AUDIO" }
+            "$fmt • $maxBitRateKbps kbps" to (if (maxBitRateKbps >= 256) WatchAccent else WatchSubText)
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(accentColor.copy(alpha = 0.16f))
+            .border(0.8.dp, accentColor.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+            .padding(horizontal = 7.dp, vertical = 1.5.dp)
+    ) {
+        Text(
+            text = label,
+            color = accentColor,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
