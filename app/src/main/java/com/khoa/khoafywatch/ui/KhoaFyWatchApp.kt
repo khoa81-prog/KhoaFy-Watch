@@ -360,6 +360,7 @@ private fun WatchMainShell(
 
     var route by remember { mutableStateOf(WatchRoute.HOME) }
     var previousRoute by remember { mutableStateOf(WatchRoute.HOME) }
+    var autoStartVoiceSearch by remember { mutableStateOf(false) }
 
     var playlists by remember { mutableStateOf<List<WatchPlaylist>>(emptyList()) }
     var albums by remember { mutableStateOf<List<WatchAlbum>>(emptyList()) }
@@ -428,7 +429,14 @@ private fun WatchMainShell(
                     loadingList = false
                 }
             },
-            onOpenSearch = { navigate(WatchRoute.SEARCH) },
+            onOpenSearch = {
+                autoStartVoiceSearch = false
+                navigate(WatchRoute.SEARCH)
+            },
+            onOpenVoiceSearch = {
+                autoStartVoiceSearch = true
+                navigate(WatchRoute.SEARCH)
+            },
             onOpenSettings = { navigate(WatchRoute.SETTINGS) }
         )
 
@@ -520,6 +528,8 @@ private fun WatchMainShell(
 
         WatchRoute.SEARCH -> WatchSearchScreen(
             client = client,
+            autoStartVoice = autoStartVoiceSearch,
+            onAutoVoiceConsumed = { autoStartVoiceSearch = false },
             onBack = { route = WatchRoute.HOME },
             onPlayAt = { list, idx ->
                 player.playQueue(client, list, idx)
@@ -547,6 +557,7 @@ private fun WatchHomeScreen(
     onPlayQuickMix: () -> Unit,
     onOpenAlbums: () -> Unit,
     onOpenSearch: () -> Unit,
+    onOpenVoiceSearch: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val listState = rememberLazyListState()
@@ -613,12 +624,49 @@ private fun WatchHomeScreen(
             }
         }
 
+        item {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(WatchCardAlt)
+                    .border(1.dp, WatchAccent.copy(alpha = 0.45f), RoundedCornerShape(24.dp))
+                    .clickable(onClick = onOpenSearch)
+                    .padding(start = 14.dp, end = 6.dp, top = 5.dp, bottom = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Search, contentDescription = null, tint = WatchAccent, modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "Tìm kiếm",
+                    color = WatchText,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(
+                    onClick = onOpenVoiceSearch,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(WatchAccent)
+                ) {
+                    Icon(
+                        Icons.Rounded.Mic,
+                        contentDescription = "Voice Search",
+                        tint = Color.Black,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
         item { WatchMenuPill(Icons.Rounded.OfflinePin, "Đã tải (${state.downloadedSongs.size})", onOpenOffline) }
         item { WatchMenuPill(Icons.Rounded.Favorite, "Bài đã thích", onOpenLiked) }
         item { WatchMenuPill(Icons.Rounded.QueueMusic, "Playlist", onOpenPlaylists) }
         item { WatchMenuPill(Icons.Rounded.Shuffle, "Phát ngẫu nhiên", onPlayQuickMix) }
         item { WatchMenuPill(Icons.Rounded.Album, "Album mới", onOpenAlbums) }
-        item { WatchMenuPill(Icons.Rounded.Search, "Tìm kiếm", onOpenSearch) }
         item { WatchMenuPill(Icons.Rounded.Settings, "Cài đặt", onOpenSettings) }
     }
 }
@@ -1041,6 +1089,8 @@ private fun WatchSongListScreen(
 @Composable
 private fun WatchSearchScreen(
     client: WatchSubsonicClient,
+    autoStartVoice: Boolean = false,
+    onAutoVoiceConsumed: () -> Unit = {},
     onBack: () -> Unit,
     onPlayAt: (List<WatchSong>, Int) -> Unit
 ) {
@@ -1087,6 +1137,13 @@ private fun WatchSearchScreen(
         val launched = runCatching { voiceLauncher.launch(intent) }.isSuccess
         if (!launched) {
             voiceError = "Chưa có dịch vụ giọng nói (cài Google hoặc dùng mic trên Gboard)"
+        }
+    }
+
+    LaunchedEffect(autoStartVoice) {
+        if (autoStartVoice) {
+            onAutoVoiceConsumed()
+            launchVoiceSearch()
         }
     }
 
@@ -1174,8 +1231,14 @@ private fun WatchSettingsScreen(
     onLogout: () -> Unit
 ) {
     val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var cacheMb by remember { mutableStateOf(WatchCacheManager.getCacheSizeBytes(ctx) / (1024.0 * 1024.0)) }
+    var checkingUpdate by remember { mutableStateOf(false) }
+    var updateInfo by remember { mutableStateOf<WatchUpdateInfo?>(null) }
+    var updateError by remember { mutableStateOf<String?>(null) }
+    var downloadingUpdate by remember { mutableStateOf(false) }
+    var downloadPct by remember { mutableStateOf(0) }
 
     LaunchedEffect(Unit) {
         WatchRotaryBus.events.collect { delta -> listState.dispatchRawDelta(delta * 52f) }
@@ -1277,6 +1340,113 @@ private fun WatchSettingsScreen(
         }
 
         item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(WatchCard)
+                    .padding(10.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text("Cập nhật (GitHub)", color = WatchSubText, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                Button(
+                    enabled = !checkingUpdate && !downloadingUpdate,
+                    onClick = {
+                        checkingUpdate = true
+                        updateError = null
+                        scope.launch {
+                            val res = WatchUpdater.checkLatestRelease(ctx)
+                            checkingUpdate = false
+                            if (res.isSuccess) {
+                                updateInfo = res.getOrNull()
+                            } else {
+                                updateError = res.exceptionOrNull()?.message ?: "Không kiểm tra được"
+                            }
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = WatchCardAlt),
+                    shape = RoundedCornerShape(18.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    if (checkingUpdate) {
+                        CircularProgressIndicator(color = WatchAccent, strokeWidth = 2.dp, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Đang kiểm tra...", color = WatchText, fontSize = 11.sp)
+                    } else {
+                        Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = WatchAccent, modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Kiểm tra cập nhật", color = WatchText, fontSize = 11.sp)
+                    }
+                }
+
+                val info = updateInfo
+                if (info != null) {
+                    if (info.hasUpdate) {
+                        Text(
+                            "Có bản mới v${info.latestVersion}",
+                            color = WatchAccent,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        if (downloadingUpdate) {
+                            LinearProgressIndicator(
+                                progress = { downloadPct / 100f },
+                                color = WatchAccent,
+                                trackColor = WatchCardAlt,
+                                modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
+                            )
+                            Text("Đang tải... $downloadPct%", color = WatchSubText, fontSize = 10.sp)
+                        } else if (!info.apkDownloadUrl.isNullOrBlank()) {
+                            Button(
+                                onClick = {
+                                    downloadingUpdate = true
+                                    downloadPct = 0
+                                    updateError = null
+                                    scope.launch {
+                                        val dlRes = WatchUpdater.downloadAndInstallApk(
+                                            context = ctx,
+                                            apkUrl = info.apkDownloadUrl,
+                                            onProgress = { pct -> downloadPct = pct }
+                                        )
+                                        downloadingUpdate = false
+                                        if (dlRes.isFailure) {
+                                            updateError = dlRes.exceptionOrNull()?.message
+                                        }
+                                    }
+                                },
+                                colors = ButtonDefaults.buttonColors(containerColor = WatchAccent),
+                                shape = RoundedCornerShape(18.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Rounded.Download, contentDescription = null, tint = Color.Black, modifier = Modifier.size(15.dp))
+                                Spacer(Modifier.width(5.dp))
+                                Text("Tải & Cài đặt", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                        }
+                    } else {
+                        Text(
+                            "Đã mới nhất (v${info.currentVersion})",
+                            color = Color(0xFF4ADE80),
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+
+                if (!updateError.isNullOrBlank()) {
+                    Text(
+                        updateError!!,
+                        color = Color(0xFFFFB4AB),
+                        fontSize = 10.sp,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+        }
+
+        item {
             Button(
                 onClick = onLogout,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4A1C1C)),
@@ -1288,7 +1458,7 @@ private fun WatchSettingsScreen(
         }
 
         item {
-            Text("KhoaFy Watch v1.0.1", color = WatchSubText.copy(alpha = 0.6f), fontSize = 10.sp)
+            Text("KhoaFy Watch v1.0.2", color = WatchSubText.copy(alpha = 0.6f), fontSize = 10.sp)
         }
     }
 }
