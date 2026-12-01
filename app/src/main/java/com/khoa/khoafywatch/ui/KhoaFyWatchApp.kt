@@ -1,7 +1,12 @@
 package com.khoa.khoafywatch.ui
 
+import android.app.Activity
+import android.content.Intent
 import android.graphics.Bitmap
+import android.speech.RecognizerIntent
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -1044,18 +1049,49 @@ private fun WatchSearchScreen(
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<WatchSong>>(emptyList()) }
     var searching by remember { mutableStateOf(false) }
+    var voiceError by remember { mutableStateOf<String?>(null) }
+
+    fun doSearch(overrideQuery: String? = null) {
+        val q = (overrideQuery ?: query).trim()
+        if (q.isBlank()) return
+        voiceError = null
+        scope.launch {
+            searching = true
+            results = client.searchSongs(q)
+            searching = false
+        }
+    }
+
+    val voiceLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == Activity.RESULT_OK) {
+            val spoken = res.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrBlank()) {
+                query = spoken
+                doSearch(spoken)
+            }
+        }
+    }
+
+    fun launchVoiceSearch() {
+        voiceError = null
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, "vi-VN")
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Nói tên bài hát hoặc ca sĩ...")
+        }
+        val launched = runCatching { voiceLauncher.launch(intent) }.isSuccess
+        if (!launched) {
+            voiceError = "Chưa có dịch vụ giọng nói (cài Google hoặc dùng mic trên Gboard)"
+        }
+    }
 
     LaunchedEffect(Unit) {
         WatchRotaryBus.events.collect { delta -> listState.dispatchRawDelta(delta * 52f) }
-    }
-
-    fun doSearch() {
-        if (query.trim().isBlank()) return
-        scope.launch {
-            searching = true
-            results = client.searchSongs(query)
-            searching = false
-        }
     }
 
     LazyColumn(
@@ -1066,6 +1102,29 @@ private fun WatchSearchScreen(
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         item { WatchHeaderRow("Tìm kiếm", onBack) }
+        item {
+            Button(
+                onClick = { launchVoiceSearch() },
+                colors = ButtonDefaults.buttonColors(containerColor = WatchAccent),
+                shape = RoundedCornerShape(22.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Rounded.Mic, contentDescription = "Voice Search", tint = Color.Black, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Tìm bằng giọng nói", color = Color.Black, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        }
+        if (voiceError != null) {
+            item {
+                Text(
+                    voiceError!!,
+                    color = Color(0xFFFFB4AB),
+                    fontSize = 10.sp,
+                    textAlign = TextAlign.Center
+                )
+            }
+        }
         item {
             OutlinedTextField(
                 value = query,
@@ -1229,7 +1288,7 @@ private fun WatchSettingsScreen(
         }
 
         item {
-            Text("KhoaFy Watch v1.0.0", color = WatchSubText.copy(alpha = 0.6f), fontSize = 10.sp)
+            Text("KhoaFy Watch v1.0.1", color = WatchSubText.copy(alpha = 0.6f), fontSize = 10.sp)
         }
     }
 }

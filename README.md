@@ -1,14 +1,5 @@
-# KhoaFy Watch v1.0.0 (Huawei Watch 3 Pro HarmonyOS & Wear OS)
+# KhoaFy Watch v1.0.1 (Round Icon for HarmonyOS + Voice Search)
 
-Ứng dụng nghe nhạc độc lập siêu nhẹ kết nối trực tiếp máy chủ Mirasonic / Navidrome, thiết kế không phụ thuộc Google Play Services (Zero-GMS) để chạy mượt trên cả **Huawei Watch 3 Pro (HarmonyOS)** lẫn **Wear OS**.
-
-## Tính năng chính
-- **Đăng nhập nhanh không cần gõ phím trên đồng hồ**:
-  - **Quét mã QR / Mở trình duyệt điện thoại qua Wi-Fi nội bộ:** Đồng hồ tự mở máy chủ ghép nối cục bộ (`http://192.168.x.x:8765`) kèm mã QR + mã PIN 4 số. Chỉ cần quét QR trên điện thoại, nhập thông tin server rồi bấm **Gửi sang Đồng hồ**.
-  - **Hỗ trợ đăng nhập qua ADB / Bugjaeger:** `adb shell am start -n com.khoa.khoafywatch/.MainActivity --es url "https://..." --es user "admin" --es pass "..."`
-  - Có sẵn chế độ nhập tay dự phòng khi không kết nối Wi-Fi.
-- **Giao diện màn hình tròn AMOLED đen tuyệt đối + Núm xoay Crown:**
-  - Vòng cung tiến trình chạy dọc viền màn hình tròn, xoay núm Crown để cuộn danh sách hoặc tăng/giảm âm lượng trực tiếp khi đang phát.
-- **Phát nền + Tai nghe Bluetooth + Tải nhạc Offline:**
-  - Chạy `MediaSessionService` nền để nghe nhạc khi tắt màn hình và điều khiển từ tai nghe Bluetooth.
-  - Tải trước từng bài hoặc cả playlist ở mức 128/192/256/320 kbps (mặc định 256 kbps) để nghe độc lập khi ra ngoài không cần điện thoại.
+## Nâng cấp trong v1.0.1
+- **Biểu tượng bo tròn chuẩn đồng hồ (`ic_launcher_watch.png`, 512×512 PNG nền trong suốt):** Khắc phục triệt để lỗi icon bị vuông trên Huawei Watch 3 Pro (HarmonyOS), đồng bộ tròn đều với các ứng dụng hệ thống.
+- **Tìm kiếm bằng giọng nói (`RecognizerIntent` — tiếng Việt `vi-VN`):** Thêm nút **Tìm bằng giọng nói** (biểu tượng Micro) ngay đầu màn hình Tìm kiếm, tự động nhận giọng nói qua Google / Gboard trên đồng hồ và trả kết quả ngay lập tức; kèm thông báo hướng dẫn nếu đồng hồ chưa cài dịch vụ giọng nói.
